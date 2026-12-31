@@ -34,7 +34,6 @@ import Svg, { Circle, Line, Polyline } from "react-native-svg";
 I18nManager.allowRTL(true);
 I18nManager.forceRTL(true);
 
-const AVATARS = ["🕵️", "🦊", "🐯", "🦁", "🐼", "🐸", "🤠", "👩‍🚀", "🧙", "🥷", "🦸", "🎭"];
 const CATEGORIES = [
   "قرعة عشوائية", "أكلات", "حيوانات", "دول ومدن", "مهن", "أماكن عامة",
   "أفلام ومسلسلات", "رياضة", "أشياء في المنزل", "ألعاب فيديو", "أنمي وكرتون"
@@ -414,7 +413,10 @@ const styles = StyleSheet.create({
   modalButton: { marginTop: 14 },
   passInput: { marginBottom: 8, textAlign: "right" },
   addPlayerButton: { height: 44, borderRadius: 14, borderWidth: 1, borderColor: "rgba(255,255,255,0.14)", backgroundColor: "rgba(255,255,255,0.07)", alignItems: "center", justifyContent: "center", marginTop: 4 },
-  addPlayerText: { color: "#fff", fontFamily: appFont("bold"), fontSize: 12 }
+  addPlayerText: { color: "#fff", fontFamily: appFont("bold"), fontSize: 12 },
+  secureBadge: { color: "#75F0B5", fontFamily: appFont("semibold"), fontSize: 11, backgroundColor: "rgba(117,240,181,0.08)", borderRadius: 14, paddingHorizontal: 10, paddingVertical: 7 },
+  rulesSection: { color: "#FFD56A", fontFamily: appFont("bold"), fontSize: 15, textAlign: "right", marginTop: 12, marginBottom: 5 },
+  rulesText: { color: "rgba(255,255,255,0.82)", fontFamily: appFont("regular"), fontSize: 12, lineHeight: 22, textAlign: "right" }
 });
 
 function Header({ theme, muted, setMuted, setTheme, onBack }) {
@@ -626,7 +628,7 @@ export default function App() {
   const [themeKey, setThemeKey] = useState("neon");
   const [muted, setMuted] = useState(false);
   const [screen, setScreen] = useState("home");
-  const [avatar, setAvatar] = useState("🕵️");
+  const [avatar, setAvatar] = useState(() => ["🦊","🐯","🦁","🐼","🐸","🤠","🧙","🥷","🦸","🎭","🐺","🦉","🦝","🐲","🧛","👽","🤖","🦄"][Math.floor(Math.random() * 18)]);
   const [name, setName] = useState("");
   const [ip, setIp] = useState("https://bra-alsalfa-1.onrender.com");
   const [showScanner, setShowScanner] = useState(false);
@@ -636,6 +638,7 @@ export default function App() {
   const [room, setRoom] = useState(null);
   const [roleData, setRoleData] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [roundCount, setRoundCount] = useState(5);
   const [gameMode, setGameMode] = useState("questions");
   const [category, setCategory] = useState("قرعة عشوائية");
@@ -658,7 +661,7 @@ export default function App() {
       if (!value) return;
       const profile = JSON.parse(value);
       setName(profile.name || "");
-      setAvatar(profile.avatar || "🕵️");
+      setAvatar(profile.avatar || ["🦊","🐯","🦁","🐼","🐸","🤠","🧙","🥷","🦸","🎭"][Math.floor(Math.random() * 10)]);
       setThemeKey(profile.theme || "neon");
     }).catch(() => {});
   }, []);
@@ -766,6 +769,23 @@ export default function App() {
     });
   }
 
+  function playAgainstAI() {
+    if (!socket || !socketConnected) return Alert.alert("غير متصل", "السيرفر العام غير متاح حالياً");
+    emit("game:startSoloAI", {
+      name: name || "المحقق",
+      avatar,
+      botCount: 5,
+      rounds: roundCount,
+      gameMode,
+      category,
+      ...specialRoles
+    }, (response) => {
+      if (!response?.ok) return Alert.alert("تعذر البدء", response?.error || "حاول مجدداً");
+      setRoom(response.room);
+      setScreen("lobby");
+    });
+  }
+
   function applySettings() {
     emit("room:updateSettings", {
       rounds: roundCount,
@@ -841,18 +861,6 @@ export default function App() {
         </View>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.avatarList}>
-        {AVATARS.map((item) => (
-          <Pressable
-            key={item}
-            onPress={() => { setAvatar(item); haptic(); }}
-            style={[styles.avatarChoice, avatar === item && { borderColor: theme.gold, backgroundColor: "rgba(255,255,255,0.12)" }]}
-          >
-            <Text style={styles.avatarChoiceText}>{item}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
-
       <GlassCard style={styles.connectionCard}>
         <View style={styles.connectionRow}>
           <View>
@@ -861,10 +869,7 @@ export default function App() {
               {socketConnected ? "● متصل الآن" : "● غير متصل"}
             </Text>
           </View>
-          <View style={{ alignItems: "flex-end" }}>
-            <Text style={styles.fieldLabel}>عنوان IP</Text>
-            <TextInput value={ip} onChangeText={setIp} style={[styles.input, styles.ipInput]} keyboardType="numbers-and-punctuation" />
-          </View>
+          <Text style={styles.secureBadge}>🔒 اتصال مشفر</Text>
         </View>
       </GlassCard>
 
@@ -888,6 +893,16 @@ export default function App() {
           <Text style={styles.gameCardIcon}>📱</Text>
           <Text style={styles.gameCardTitle}>جهاز واحد</Text>
           <Text style={styles.gameCardSub}>Pass & Play بدون إنترنت</Text>
+        </GlassCard>
+        <GlassCard onPress={playAgainstAI} style={styles.gameCardPrimary}>
+          <Text style={styles.gameCardIcon}>🤖</Text>
+          <Text style={styles.gameCardTitle}>العب ضد الذكاء الاصطناعي</Text>
+          <Text style={styles.gameCardSub}>بوتات ذكية بتصرفات بشرية</Text>
+        </GlassCard>
+        <GlassCard onPress={() => setRulesOpen(true)} style={styles.gameCard}>
+          <Text style={styles.gameCardIcon}>📖</Text>
+          <Text style={styles.gameCardTitle}>قوانين اللعبة وطريقة اللعب</Text>
+          <Text style={styles.gameCardSub}>تعلم من البداية للنهاية</Text>
         </GlassCard>
       </View>
     </ScrollView>
@@ -922,7 +937,19 @@ export default function App() {
           <Text style={styles.actionIcon}>⚙️</Text>
           <Text style={styles.actionTitle}>إعدادات المعركة</Text>
         </GlassCard>
-        <Pressable onPress={() => emit("game:start")} style={[styles.primaryButton, styles.startButton]}>
+        <GlassCard onPress={() => emit("room:addBot")} style={styles.wideActionCard}>
+          <Text style={styles.actionIcon}>🤖</Text>
+          <Text style={styles.actionTitle}>إضافة بوت ذكي (AI)</Text>
+        </GlassCard>
+        <GlassCard onPress={() => setRulesOpen(true)} style={styles.wideActionCard}>
+          <Text style={styles.actionIcon}>📖</Text>
+          <Text style={styles.actionTitle}>قوانين اللعبة وطريقة اللعب</Text>
+        </GlassCard>
+        <Pressable
+          onPress={() => emit("game:start")}
+          disabled={(room?.players?.length || 1) < 3}
+          style={[styles.primaryButton, styles.startButton, (room?.players?.length || 1) < 3 && { opacity: 0.48 }]}
+        >
           <Text style={styles.primaryButtonText}>ابدأ الجولة</Text>
         </Pressable>
       </View>
@@ -1216,6 +1243,31 @@ export default function App() {
     </Modal>
   );
 
+  const rulesModal = (
+    <Modal visible={rulesOpen} transparent animationType="slide" onRequestClose={() => setRulesOpen(false)}>
+      <View style={styles.modalBackdrop}>
+        <View style={styles.settingsSheet}>
+          <ScrollView showsVerticalScrollIndicator={false}>
+            <Text style={styles.settingsTitle}>قوانين اللعبة وطريقة اللعب</Text>
+            <Text style={styles.rulesSection}>فكرة اللعبة</Text>
+            <Text style={styles.rulesText}>الجميع يعرف كلمة سرية مشتركة، باستثناء الجاسوس الذي يحاول كشفها عبر النقاش والتلميحات دون كشف نفسه.</Text>
+            <Text style={styles.rulesSection}>خطوات الجولة</Text>
+            <Text style={styles.rulesText}>1. ينشئ المدير الغرفة ويضم من 3 إلى 20 لاعباً، أو يضيف بوتات ذكية.{"\n"}2. يضغط المدير «ابدأ الجولة» متى وصل العدد إلى 3 لاعبين.{"\n"}3. يكشف كل لاعب دوره بالكشف بالضغط المطول.{"\n"}4. يسأل اللاعبون ويتناقشون بالتوقيت أو الدردشة أو لوحة الرسم.{"\n"}5. يصوت الجميع سراً على الأكثر اشتباهاً.{"\n"}6. تكشف النتيجة والألقاب والنقاط.</Text>
+            <Text style={styles.rulesSection}>الأدوار الخاصة</Text>
+            <Text style={styles.rulesText}>الجاسوس لا يعرف الكلمة ويكتشفها من كلام الآخرين. العميل المزدوج يعرف الكلمة ويتصرف كعميل يعرف الجاسوس ولا يكشفه. المُضيّع يحصل على كلمة قريبة ومتشابهة ولا يعرف أنه مضلل. الساكت يسمح له بإرسال كلمة واحدة فقط. وضع الفوضى احتمال 10% أن يكون الجميع جواسيس أو لا وجود لجاسوس.</Text>
+            <Text style={styles.rulesSection}>وضع الرسم</Text>
+            <Text style={styles.rulesText}>يرسم اللاعبون تلميحات مشتركة دون كتابة الكلمة، ويكشف الجاسوس هوية المهام عن طريق تحليل اللوحة.</Text>
+            <Text style={styles.rulesSection}>النقاط والألقاب</Text>
+<Text style={styles.rulesText}>يكسب المحققون نقاطاً عند كشف الجاسوس، ويكسب الجواسيس نقاطاً عند تضليل التصويت. المهمة السرية تضيف 50 نقطة، تخمين الجاسوس الصحيح يضيف 200 نقطة، والتلميح الطارئ يخفض نصف نقطة من الجاسوس. الألقاب: المحقق كونان، الثعلب المكار، والمشتبه به الدائم.</Text>
+            <Pressable onPress={() => setRulesOpen(false)} style={[styles.primaryButton, styles.modalButton]}>
+              <Text style={styles.primaryButtonText}>فهمت، لنبدأ</Text>
+            </Pressable>
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+
   const passModal = (
     <Modal visible={passSetupOpen} transparent animationType="slide" onRequestClose={() => setPassSetupOpen(false)}>
       <View style={styles.modalBackdrop}>
@@ -1272,6 +1324,7 @@ export default function App() {
       />
       {activeScreen}
       {settingsModal}
+      {rulesModal}
       {passModal}
       <ScannerModal
         visible={showScanner}

@@ -1,6 +1,9 @@
 const http = require("http");
+const crypto = require("crypto");
 const express = require("express");
 const { Server } = require("socket.io");
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
 const { WORD_CATEGORIES } = require("./src/words");
 const {
   randomCode,
@@ -22,9 +25,42 @@ const io = new Server(server, {
 });
 
 app.use(express.json());
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: "cross-origin" },
+  contentSecurityPolicy: false
+}));
+app.use(rateLimit({
+  windowMs: 60 * 1000,
+  limit: 120,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "طلبات كثيرة جداً، حاول لاحقاً" }
+}));
 
 const rooms = new Map();
 const publicRooms = new Map();
+const BOT_AVATARS = ["🦊","🐯","🦁","🐼","🐸","🤠","👩‍🚀","🧙","🥷","🦸","🎭","🐺","🦉","🐵","🦝","🐲","🧛","👽","🤖","🦄"];
+
+function sanitizeText(value, maxLength = 40) {
+  return String(value || "")
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .replace(/[<>`$]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLength);
+}
+
+function allocateAvatar(room) {
+  const used = new Set(Object.values(room.players).map((player) => player.avatar));
+  const available = BOT_AVATARS.filter((avatar) => !used.has(avatar));
+  return available.length ? available[Math.floor(Math.random() * available.length)] : BOT_AVATARS[Math.floor(Math.random() * BOT_AVATARS.length)];
+}
+
+function createSessionToken(roomCode, userId) {
+  return crypto.createHmac("sha256", process.env.SESSION_SECRET || "bara-alsalfa-local-session")
+    .update(`${roomCode}:${userId}:${Date.now()}:${crypto.randomBytes(12).toString("hex")}`)
+    .digest("hex");
+}
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok", service: "برا السالفة", rooms: rooms.size, uptime: process.uptime() });
@@ -94,12 +130,12 @@ function emitRoom(room) {
 }
 
 function normalizePlayer(socket, payload = {}) {
-  const userId = String(payload.userId || socket.handshake.auth?.userId || socket.id);
+  const userId = sanitizeText(payload.userId || socket.handshake.auth?.userId || socket.id, 80);
   return {
     socketId: socket.id,
     userId,
-    name: String(payload.name || "لاعب").slice(0, 24),
-    avatar: String(payload.avatar || "🕵️").slice(0, 8),
+    name: sanitizeText(payload.name || "لاعب", 24),
+    avatar: BOT_AVATARS[Math.floor(Math.random() * BOT_AVATARS.length)],
     color: payload.color || ["#8B5CF6", "#06B6D4", "#F59E0B", "#EC4899"][userId.length % 4],
     isHost: false,
     ready: false,
@@ -193,9 +229,10 @@ io.on("connection", (socket) => {
     if (player) {
       player.socketId = socket.id;
       player.connected = true;
-      if (payload.name) player.name = String(payload.name).slice(0, 24);
+      if (payload.name) player.name = sanitizeText(payload.name, 24);
     } else {
       player = normalizePlayer(socket, { ...payload, userId });
+      player.avatar = allocateAvatar(room);
       room.players[userId] = player;
     }
     socket.join(code);
@@ -276,10 +313,73 @@ io.on("connection", (socket) => {
     emitRoom(room);
   });
 
+  socket.on("room:addBot", (payload = {}, ack) => {
+    const room = getRoomForSocket(socket);
+    if (!ensureHost(socket, room)) return ack?.({ ok: false, error: "فقط مدير الغرفة يستطيع إضافة بوت" });
+    if (Object.keys(room.players).length >= 20) return ack?.({ ok: false, error: "الغرفة ممتلئة" });
+    if (room.phase !== "lobby") return ack?.({ ok: false, error: "الإضافة متاحة قبل بدء الجولة" });
+    const botId = `bot-${crypto.randomBytes(6).toString("hex")}`;
+    const botNumber = Object.values(room.players).filter((player) => player.isBot).length + 1;
+    room.players[botId] = {
+      socketId: null,
+      userId: botId,
+      name: sanitizeText(payload.name || `بوت ذكي ${botNumber}`, 24),
+      avatar: allocateAvatar(room),
+      color: "#8B5CF6",
+      isHost: false,
+      isBot: true,
+      ready: true,
+      points: 0,
+      connected: true,
+      role: null,
+      word: null,
+      task: null,
+      taskConfirmed: false,
+      silentUsed: false,
+      title: null
+    };
+    ack?.({ ok: true, botId });
+    emitRoom(room);
+  });
+
+  socket.on("game:startSoloAI", (payload = {}, ack) => {
+    const existingUserId = sanitizeText(payload.userId || socket.data.userId || socket.id, 80);
+    const human = normalizePlayer(socket, { ...payload, userId: existingUserId, name: payload.name });
+    socket.data.userId = human.userId;
+    const room = makeRoom(human, { ...payload, public: false });
+    room.settings.gameMode = payload.gameMode || "questions";
+    room.settings.rounds = [3, 5, 7].includes(payload.rounds) ? payload.rounds : 5;
+    for (let i = 0; i < Math.min(6, Math.max(2, payload.botCount || 5)); i += 1) {
+      const botId = `bot-${crypto.randomBytes(5).toString("hex")}`;
+      room.players[botId] = {
+        socketId: null,
+        userId: botId,
+        name: `البوت الذكي ${i + 1}`,
+        avatar: allocateAvatar(room),
+        color: "#8B5CF6",
+        isHost: false,
+        isBot: true,
+        ready: true,
+        points: 0,
+        connected: true,
+        role: null,
+        word: null,
+        task: null,
+        taskConfirmed: false,
+        silentUsed: false,
+        title: null
+      };
+    }
+    socket.join(room.code);
+    socket.data.roomCode = room.code;
+    ack?.({ ok: true, code: room.code, room: roomSnapshot(room) });
+    emitRoom(room);
+  });
+
   socket.on("game:start", (_payload, ack) => {
     const room = getRoomForSocket(socket);
     if (!ensureHost(socket, room)) return ack?.({ ok: false, error: "فقط مدير الغرفة يستطيع البدء" });
-    if (Object.keys(room.players).length < 2) return ack?.({ ok: false, error: "تحتاج على الأقل لاعبين" });
+    if (Object.keys(room.players).length < 3) return ack?.({ ok: false, error: "تحتاج على الأقل 3 لاعبين" });
 
     let categoryName = room.settings.category === "قرعة عشوائية"
       ? sample(Object.keys(WORD_CATEGORIES))
@@ -364,6 +464,25 @@ io.on("connection", (socket) => {
     if (!ensureHost(socket, room)) return ack?.({ ok: false, error: "فقط المدير يبدأ النقاش" });
     room.phase = "discussion";
     room.confrontationIndex = 0;
+    Object.values(room.players).filter((player) => player.isBot).forEach((bot, index) => {
+      setTimeout(() => {
+        if (room.phase !== "discussion") return;
+        const citizenAnswer = room.settings.category === "قرعة عشوائية"
+          ? "هذه الإجابة مرتبطة بالفكرة العامة، وأرى أن الجميع يراقب ردود الأفعال."
+          : `لدي شعور أن التلميح أقرب إلى تصنيف ${room.settings.category}، لكنني لن أفصح عن كل شيء.`;
+        const spyAnswer = "سؤال ذكي، لكنني أستدل من صمت الآخرين أكثر مما أصفه بالكلام.";
+        const message = {
+          id: `bot-${Date.now()}-${index}`,
+          userId: bot.userId,
+          name: bot.name,
+          avatar: bot.avatar,
+          text: bot.role === "spy" ? spyAnswer : citizenAnswer,
+          quick: false
+        };
+        room.chat.push(message);
+        io.to(room.code).emit("chat:message", message);
+      }, 2200 + index * 950);
+    });
     ack?.({ ok: true });
     emitRoom(room);
   });
@@ -403,6 +522,20 @@ io.on("connection", (socket) => {
     if (!ensureHost(socket, room)) return ack?.({ ok: false, error: "فقط المدير يبدأ التصويت" });
     room.phase = "voting";
     room.votes = {};
+    Object.values(room.players).filter((player) => player.isBot).forEach((bot, index) => {
+      setTimeout(() => {
+        if (room.phase !== "voting") return;
+        const candidates = Object.values(room.players).filter((player) =>
+          player.userId !== bot.userId && player.connected);
+        if (!candidates.length) return;
+        const weighted = bot.role === "spy"
+          ? candidates.filter((player) => player.role !== "spy")
+          : candidates.filter((player) => player.role === "spy");
+        const target = (weighted.length ? weighted : candidates)[(index + 1) % (weighted.length || candidates.length)].userId;
+        room.votes[bot.userId] = target;
+        io.to(room.code).emit("game:botVoted", { botId: bot.userId, botName: bot.name });
+      }, 1800 + index * 700);
+    });
     ack?.({ ok: true });
     emitRoom(room);
   });
@@ -488,7 +621,7 @@ io.on("connection", (socket) => {
     const player = room.players[socket.data.userId];
     if (!player) return ack?.({ ok: false, error: "غير مسجل" });
     if (player.role === "silent" && player.silentUsed) return ack?.({ ok: false, error: "الساكت يرسل كلمة واحدة فقط" });
-    const text = String(payload.text || "").trim().slice(0, 40);
+    const text = sanitizeText(payload.text, 40);
     if (!text) return ack?.({ ok: false, error: "الرسالة فارغة" });
     if (player.role === "silent") player.silentUsed = true;
     const message = {

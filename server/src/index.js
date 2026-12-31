@@ -1,6 +1,8 @@
 const http = require("http");
 const express = require("express");
 const { Server } = require("socket.io");
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
 const { WORD_CATEGORIES } = require("./words");
 const {
   randomCode,
@@ -22,6 +24,17 @@ const io = new Server(server, {
 });
 
 app.use(express.json());
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" }, contentSecurityPolicy: false }));
+app.use(rateLimit({ windowMs: 60000, limit: 120, standardHeaders: "draft-7", legacyHeaders: false }));
+
+const apiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 120,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "طلبات كثيرة جداً، حاول لاحقاً" }
+});
+app.use(apiLimiter);
 
 const rooms = new Map();
 const publicRooms = new Map();
@@ -279,7 +292,7 @@ io.on("connection", (socket) => {
   socket.on("game:start", (_payload, ack) => {
     const room = getRoomForSocket(socket);
     if (!ensureHost(socket, room)) return ack?.({ ok: false, error: "فقط مدير الغرفة يستطيع البدء" });
-    if (Object.keys(room.players).length < 2) return ack?.({ ok: false, error: "تحتاج على الأقل لاعبين" });
+    if (Object.keys(room.players).length < 3) return ack?.({ ok: false, error: "تحتاج على الأقل 3 لاعبين" });
 
     let categoryName = room.settings.category === "قرعة عشوائية"
       ? sample(Object.keys(WORD_CATEGORIES))

@@ -45,16 +45,11 @@ const server = spawn(process.execPath, ["src/index.js"], {
   stdio: ["ignore", "pipe", "pipe"]
 });
 
-let started = false;
-server.stdout.on("data", (data) => {
-  if (String(data).includes("300")) started = true;
-});
-
 const stop = () => {
   server.kill("SIGTERM");
 };
 
-setTimeout(async () => {
+async function checkHealth(attempt = 0) {
   try {
     const response = await fetch("http://127.0.0.1:3014/health");
     assert.strictEqual(response.status, 200);
@@ -63,8 +58,14 @@ setTimeout(async () => {
     console.log("نجحت اختبارات قاعدة الكلمات والأدوار وصحة السيرفر");
     stop();
   } catch (error) {
-    console.error(error);
-    stop();
-    process.exitCode = 1;
+    if (attempt < 20) {
+      setTimeout(() => checkHealth(attempt + 1), 150);
+    } else {
+      console.error(error);
+      stop();
+      process.exitCode = 1;
+    }
   }
-}, started ? 500 : 1000);
+}
+
+checkHealth();
