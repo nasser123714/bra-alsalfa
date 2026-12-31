@@ -5,7 +5,7 @@ import {
   I18nManager,
   Modal,
   PanResponder,
-  Pressable,
+  Pressable as RNPressable,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -85,6 +85,10 @@ function haptic(kind = "light") {
   else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 }
 
+function Pressable({ activeOpacity = 0.7, ...props }) {
+  return <RNPressable activeOpacity={activeOpacity} {...props} />;
+}
+
 function GlassCard({ children, style, onPress, testID }) {
   const scale = useRef(new Animated.Value(1)).current;
   const animate = (toValue) => {
@@ -99,7 +103,8 @@ function GlassCard({ children, style, onPress, testID }) {
   return (
     <Pressable
       testID={testID}
-      onPressIn={() => {
+      activeOpacity={0.7}
+      onPress={() => {
         animate(0.965);
         haptic();
         onPress();
@@ -250,7 +255,7 @@ const styles = StyleSheet.create({
   hostBadge: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: "rgba(255,213,106,0.9)", paddingVertical: 2 },
   hostBadgeText: { color: "#241C12", textAlign: "center", fontFamily: appFont("bold"), fontSize: 9 },
   playerAvatar: { fontSize: 34 },
-  playerName: { color: "#fff", fontFamily: appFont("semibold"), fontSize: 11, marginTop: 4, maxWidth: 92 },
+  playerName: { width: 92, height: 18, color: "#fff", fontFamily: appFont("semibold"), fontSize: 11, marginTop: 4, textAlign: "center" },
   playerDot: { width: 7, height: 7, borderRadius: 4, position: "absolute", right: 7, bottom: 7 },
   lobbyActions: { gap: 10, marginTop: 16 },
   wideActionCard: { height: 62, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
@@ -349,7 +354,7 @@ const styles = StyleSheet.create({
   suspicionTitle: { color: "#fff", fontFamily: appFont("bold"), fontSize: 12, textAlign: "center", marginBottom: 5 },
   suspectMini: { width: 66, alignItems: "center" },
   suspectAvatar: { fontSize: 32 },
-  suspectName: { color: "rgba(255,255,255,0.78)", fontFamily: appFont("semibold"), fontSize: 9, maxWidth: 62 },
+  suspectName: { width: 62, height: 14, textAlign: "center", color: "rgba(255,255,255,0.78)", fontFamily: appFont("semibold"), fontSize: 9 },
   actionChips: { flexDirection: "row", justifyContent: "center", gap: 8, marginVertical: 10 },
   actionChip: { height: 42, borderRadius: 21, borderWidth: 1, borderColor: "rgba(255,255,255,0.14)", backgroundColor: "rgba(255,255,255,0.09)", alignItems: "center", justifyContent: "center", paddingHorizontal: 13 },
   actionChipText: { color: "#fff", fontFamily: appFont("bold"), fontSize: 11 },
@@ -370,7 +375,7 @@ const styles = StyleSheet.create({
   votingGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 12 },
   voteCard: { width: "31%", height: 112, borderRadius: 20, borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", backgroundColor: "rgba(255,255,255,0.08)", alignItems: "center", justifyContent: "center" },
   voteAvatar: { fontSize: 38 },
-  voteName: { color: "#fff", fontFamily: appFont("bold"), fontSize: 11, marginTop: 5 },
+  voteName: { width: 92, height: 18, textAlign: "center", color: "#fff", fontFamily: appFont("bold"), fontSize: 11, marginTop: 5 },
   shareCapture: { alignItems: "center" },
   resultCard: { width: "100%", alignItems: "center", padding: 18, marginTop: 4 },
   resultEyebrow: { color: "rgba(255,255,255,0.55)", fontFamily: appFont("bold"), fontSize: 11 },
@@ -517,10 +522,10 @@ function RoleCard({ roleData, theme }) {
 
   return (
     <Pressable
-      onPressIn={show}
       onPressOut={hide}
       onLongPress={show}
       delayLongPress={130}
+      activeOpacity={0.92}
       style={styles.roleCardWrap}
     >
       <Animated.View style={[styles.roleSide, { transform: [{ rotateY: frontRotate }] }]}>
@@ -667,6 +672,7 @@ export default function App() {
   const [passIndex, setPassIndex] = useState(0);
   const [passRoleData, setPassRoleData] = useState(null);
   const shareRef = useRef(null);
+  const sensitiveActionLock = useRef(0);
   const theme = THEMES[themeKey];
 
   useEffect(() => {
@@ -740,34 +746,45 @@ export default function App() {
 
   const emit = (event, payload = {}, callback) => socket?.emit(event, payload, callback);
 
+  function runSensitiveAction(action) {
+    const now = Date.now();
+    if (now - sensitiveActionLock.current < 650) return;
+    sensitiveActionLock.current = now;
+    action();
+  }
+
   function joinRoom(code) {
-    if (!socket || !socketConnected) {
-      Alert.alert("غير متصل", "يتم إعادة الاتصال بالسيرفر العام");
-      return;
-    }
-    emit("room:join", { code, name: name || "لاعب", avatar, userId: `${name}-${avatar}-${Date.now()}` }, (response) => {
-      if (!response?.ok) return Alert.alert("تعذر الانضمام", response?.error || "تحقق من الرمز");
-      setRoom(response.room);
-      setScreen("lobby");
+    runSensitiveAction(() => {
+      if (!socket || !socketConnected) {
+        Alert.alert("غير متصل", "يتم إعادة الاتصال بالسيرفر العام");
+        return;
+      }
+      emit("room:join", { code, name: name || "لاعب", avatar, userId: `${name}-${avatar}-${Date.now()}` }, (response) => {
+        if (!response?.ok) return Alert.alert("تعذر الانضمام", response?.error || "تحقق من الرمز");
+        setRoom(response.room);
+        setScreen("lobby");
+      });
     });
   }
 
   function createRoom() {
-    if (!socket || !socketConnected) {
-      Alert.alert("غير متصل", "يتم إعادة الاتصال بالسيرفر العام");
-      return;
-    }
-    emit("room:create", {
-      name: name || "مدير الغرفة",
-      avatar,
-      rounds: roundCount,
-      gameMode,
-      category,
-      ...specialRoles
-    }, (response) => {
-      if (!response?.ok) return Alert.alert("تعذر إنشاء الغرفة", response?.error || "حاول مجدداً");
-      setRoom(response.room);
-      setScreen("lobby");
+    runSensitiveAction(() => {
+      if (!socket || !socketConnected) {
+        Alert.alert("غير متصل", "يتم إعادة الاتصال بالسيرفر العام");
+        return;
+      }
+      emit("room:create", {
+        name: name || "مدير الغرفة",
+        avatar,
+        rounds: roundCount,
+        gameMode,
+        category,
+        ...specialRoles
+      }, (response) => {
+        if (!response?.ok) return Alert.alert("تعذر إنشاء الغرفة", response?.error || "حاول مجدداً");
+        setRoom(response.room);
+        setScreen("lobby");
+      });
     });
   }
 
@@ -854,7 +871,7 @@ export default function App() {
   const pageStyle = [styles.page, { backgroundColor: "transparent" }];
 
   const home = (
-    <ScrollView contentContainerStyle={styles.homeContent} showsVerticalScrollIndicator={false}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.homeContent} showsVerticalScrollIndicator={false}>
       <View style={styles.profileRow}>
         <View style={styles.avatarRing}>
           <Text style={styles.profileAvatar}>{avatar}</Text>
@@ -920,7 +937,7 @@ export default function App() {
   );
 
   const lobby = (
-    <ScrollView contentContainerStyle={styles.standardContent} showsVerticalScrollIndicator={false}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.standardContent} showsVerticalScrollIndicator={false}>
       <GlassCard style={styles.roomCodeCard}>
         <Text style={styles.roomCodeLabel}>رمز الغرفة الخاص بك</Text>
         <Text style={styles.roomCode}>{room?.code || "----"}</Text>
@@ -937,7 +954,7 @@ export default function App() {
           <View key={player.userId} style={styles.playerCard}>
             {player.isHost ? <View style={styles.hostBadge}><Text style={styles.hostBadgeText}>مدير</Text></View> : null}
             <Text style={styles.playerAvatar}>{player.avatar}</Text>
-            <Text style={styles.playerName} numberOfLines={1}>{player.name}</Text>
+            <Text style={styles.playerName} numberOfLines={1} ellipsizeMode="tail">{player.name}</Text>
             <View style={[styles.playerDot, { backgroundColor: player.connected === false ? "#FF6B6B" : "#67E6A5" }]} />
           </View>
         ))}
@@ -957,7 +974,8 @@ export default function App() {
           <Text style={styles.actionTitle}>قوانين اللعبة وطريقة اللعب</Text>
         </GlassCard>
         <Pressable
-          onPress={() => emit("game:start")}
+          activeOpacity={0.7}
+          onPress={() => runSensitiveAction(() => emit("game:start"))}
           disabled={(room?.players?.length || 1) < 3}
           style={[styles.primaryButton, styles.startButton, (room?.players?.length || 1) < 3 && { opacity: 0.48 }]}
         >
@@ -968,7 +986,7 @@ export default function App() {
   );
 
   const join = (
-    <ScrollView contentContainerStyle={styles.joinContent}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.joinContent}>
       <GlassCard style={styles.joinCard}>
         <Text style={styles.joinIcon}>🔐</Text>
         <Text style={styles.joinTitle}>ادخل رمز الغرفة</Text>
@@ -993,7 +1011,7 @@ export default function App() {
   );
 
   const role = (
-    <ScrollView contentContainerStyle={styles.roleContent}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.roleContent}>
       <Text style={styles.phaseEyebrow}>بطاقة الدور السرية</Text>
       <RoleCard roleData={roleData} theme={theme} />
       <Pressable
@@ -1006,7 +1024,7 @@ export default function App() {
   );
 
   const passRole = (
-    <ScrollView contentContainerStyle={styles.roleContent}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.roleContent}>
       <Text style={styles.phaseEyebrow}>دور {passPlayers[passIndex]?.name}</Text>
       <RoleCard roleData={passRoleData} theme={theme} />
       <Pressable onPress={passNext} style={[styles.primaryButton, styles.discussionButton]}>
@@ -1016,7 +1034,7 @@ export default function App() {
   );
 
   const discussion = (
-    <ScrollView contentContainerStyle={styles.standardContent} showsVerticalScrollIndicator={false}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.standardContent} showsVerticalScrollIndicator={false}>
       <View style={styles.discussionTop}>
         <CircularTimer seconds={timer} accent={theme.accent} />
         <View style={styles.matchupCard}>
@@ -1040,11 +1058,11 @@ export default function App() {
       ) : (
         <View style={styles.suspicionStrip}>
           <Text style={styles.suspicionTitle}>من عنده أكبر اشتباه؟</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false}>
             {(room?.players || passPlayers).map((player) => (
               <View key={player.userId || player.name} style={styles.suspectMini}>
                 <Text style={styles.suspectAvatar}>{player.avatar || "🕵️"}</Text>
-                <Text style={styles.suspectName}>{player.name}</Text>
+                <Text style={styles.suspectName} numberOfLines={1} ellipsizeMode="tail">{player.name}</Text>
               </View>
             ))}
           </ScrollView>
@@ -1064,7 +1082,7 @@ export default function App() {
 
       <GlassCard style={styles.chatCard}>
         <Text style={styles.chatTitle}>الدردشة السريعة</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickList}>
+        <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickList}>
           {QUICK_MESSAGES.map((message) => (
             <Pressable key={message} onPress={() => sendQuick(message)} style={styles.quickChip}>
               <Text style={styles.quickText}>{message}</Text>
@@ -1099,7 +1117,7 @@ export default function App() {
   );
 
   const voting = (
-    <ScrollView contentContainerStyle={styles.standardContent}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.standardContent}>
       <GlassCard style={styles.votingHeader}>
         <Text style={styles.votingIcon}>🗳️</Text>
         <Text style={styles.votingTitle}>اختر الجاسوس</Text>
@@ -1109,11 +1127,12 @@ export default function App() {
         {(room?.players || passPlayers).map((player) => (
           <Pressable
             key={player.userId || player.name}
-            onPress={() => emit("game:vote", { targetId: player.userId })}
+            activeOpacity={0.7}
+            onPress={() => runSensitiveAction(() => emit("game:vote", { targetId: player.userId }))}
             style={styles.voteCard}
           >
             <Text style={styles.voteAvatar}>{player.avatar || "🕵️"}</Text>
-            <Text style={styles.voteName}>{player.name}</Text>
+            <Text style={styles.voteName} numberOfLines={1} ellipsizeMode="tail">{player.name}</Text>
           </Pressable>
         ))}
       </View>
@@ -1121,7 +1140,7 @@ export default function App() {
   );
 
   const resultsScreen = (
-    <ScrollView contentContainerStyle={styles.standardContent}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.standardContent}>
       <View ref={shareRef} collapsable={false} style={styles.shareCapture}>
         <GlassCard style={styles.resultCard}>
           <Text style={styles.resultEyebrow}>حصيلة الليلة</Text>
@@ -1217,14 +1236,14 @@ export default function App() {
             ))}
           </View>
           <Text style={styles.settingLabel}>التصنيف</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryList}>
+          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryList}>
             {CATEGORIES.map((item) => (
               <Pressable
                 key={item}
                 onPress={() => setCategory(item)}
                 style={[styles.categoryChip, category === item && { borderColor: theme.accent, backgroundColor: "rgba(255,255,255,0.12)" }]}
               >
-                <Text style={styles.categoryText}>{item}</Text>
+                <Text style={styles.categoryText} numberOfLines={1} ellipsizeMode="tail">{item}</Text>
               </Pressable>
             ))}
           </ScrollView>
@@ -1258,7 +1277,7 @@ export default function App() {
     <Modal visible={rulesOpen} transparent animationType="slide" onRequestClose={() => setRulesOpen(false)}>
       <View style={styles.modalBackdrop}>
         <View style={styles.settingsSheet}>
-          <ScrollView showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <Text style={styles.settingsTitle}>قوانين اللعبة وطريقة اللعب</Text>
             <Text style={styles.rulesSection}>فكرة اللعبة</Text>
             <Text style={styles.rulesText}>الجميع يعرف كلمة سرية مشتركة، باستثناء الجاسوس الذي يحاول كشفها عبر النقاش والتلميحات دون كشف نفسه.</Text>

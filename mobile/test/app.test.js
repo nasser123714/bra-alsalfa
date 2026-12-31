@@ -25,4 +25,8 @@ for (const required of [
 const appJson = JSON.parse(fs.readFileSync(appJsonPath, "utf8"));
 assert.strictEqual(appJson.expo.name, "برا السالفة");
 
+assert.ok(!app.includes("onPressIn"), "يجب عدم استخدام onPressIn للأزرار");
+assert.ok(app.includes('keyboardShouldPersistTaps="handled"'), "يجب تفعيل حفظ النقرات داخل التمرير");
+assert.ok(app.includes("ellipsizeMode=\"tail\""), "يجب تقليص الأسماء الطويلة");
+
 console.log("نجحت اختبارات بنية واجهة برا السالفة");
