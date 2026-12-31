@@ -628,7 +628,7 @@ export default function App() {
   const [screen, setScreen] = useState("home");
   const [avatar, setAvatar] = useState("🕵️");
   const [name, setName] = useState("");
-  const [ip, setIp] = useState("172.21.0.67");
+  const [ip, setIp] = useState("https://bra-alsalfa-1.onrender.com");
   const [showScanner, setShowScanner] = useState(false);
   const [joinCode, setJoinCode] = useState("");
   const [socketConnected, setSocketConnected] = useState(false);
@@ -669,7 +669,8 @@ export default function App() {
 
   useEffect(() => {
     if (!ip) return;
-    const nextSocket = io(`http://${ip}:3000`, {
+    const socketUrl = /^https?:\/\//i.test(ip) ? ip : `http://${ip}:3000`;
+    const nextSocket = io(socketUrl, {
       reconnection: true,
       reconnectionAttempts: 12,
       reconnectionDelay: 900,

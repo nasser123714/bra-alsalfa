@@ -11,7 +11,11 @@
       "web"
     ],
     "android": {
-      "package": "com.baraalsalfa.game"
+      "package": "com.baraalsalfa.game",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "ios": {
       "supportsTablet": true,
@@ -19,6 +23,12 @@
     },
     "plugins": [
       "expo-camera"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "c53adaa7-7af4-4132-8b3e-168e5283b0c5"
+      }
+    },
+    "owner": "abuosama1018"
   }
 }
