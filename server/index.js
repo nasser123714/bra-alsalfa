@@ -393,6 +393,7 @@ io.on("connection", (socket) => {
     const selected = sample(pool);
     room.word = selected.word;
     room.wordHint = selected.hint;
+    room.selectedWordEntry = selected;
     room.phase = "role";
     room.round = 1;
     room.votes = {};
@@ -422,7 +423,12 @@ io.on("connection", (socket) => {
       const payload = {
         role: assignment.role,
         word: assignment.role === "spy" ? null : player.word,
-        hint: room.settings.includeHint ? room.wordHint : null,
+        hint: assignment.role === "spy"
+          ? (room.selectedWordEntry?.spyClue || room.wordHint)
+          : null,
+        suggestions: assignment.role === "spy"
+          ? (room.selectedWordEntry?.suggestions || [])
+          : [],
         task: player.task,
         spyPartners: assignment.role === "spy" ? spyNames.filter((name) => name !== player.name) : [],
         chaos: assignment.chaos
@@ -447,12 +453,18 @@ io.on("connection", (socket) => {
     const selected = sample(alternatives);
     room.word = selected.word;
     room.wordHint = selected.hint;
+    room.selectedWordEntry = selected;
     room.wordChangeUsedBy.push(userId);
     Object.values(room.players).forEach((player) => {
       if (player.role !== "spy") player.word = player.role === "misleader" ? `${room.word} قريب` : room.word;
       io.to(player.socketId).emit("game:roleUpdate", {
         word: player.role === "spy" ? null : player.word,
-        hint: room.settings.includeHint ? room.wordHint : null
+        hint: player.role === "spy"
+          ? (room.selectedWordEntry?.spyClue || room.wordHint)
+          : null,
+        suggestions: player.role === "spy"
+          ? (room.selectedWordEntry?.suggestions || [])
+          : []
       });
     });
     ack?.({ ok: true });

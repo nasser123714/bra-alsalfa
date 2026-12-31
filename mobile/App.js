@@ -14,7 +14,6 @@ import {
   View,
   useWindowDimensions
 } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import QRCode from "react-native-qrcode-svg";
@@ -42,31 +41,31 @@ const QUICK_MESSAGES = ["أنا موافق", "مين بيحس؟", "غريب ال
 
 const THEMES = {
   neon: {
-    name: "النيون الملكي",
-    icon: "💜",
-    colors: ["#09051E", "#171050", "#3B1D79", "#8B5CF6"],
-    accent: "#B78FFF",
-    gold: "#FFD56A",
-    card: "rgba(26, 18, 72, 0.82)",
-    border: "rgba(183, 143, 255, 0.38)"
+    name: "الكحلي الهادئ",
+    icon: "🌙",
+    colors: ["#181C24", "#181C24", "#222733", "#181C24"],
+    accent: "#E86A33",
+    gold: "#E6B45A",
+    card: "#222733",
+    border: "#3A4050"
   },
   detective: {
-    name: "المحقق الغامض",
-    icon: "🔍",
-    colors: ["#090A0D", "#17202A", "#304050", "#4B3928"],
-    accent: "#E6C27A",
-    gold: "#F0B85A",
-    card: "rgba(22, 28, 35, 0.84)",
-    border: "rgba(230, 194, 122, 0.34)"
+    name: "المجلس الدافئ",
+    icon: "🪵",
+    colors: ["#F7F5F0", "#F7F5F0", "#EEEAE1", "#F7F5F0"],
+    accent: "#E86A33",
+    gold: "#A66B2C",
+    card: "#FFFFFF",
+    border: "#D9D4C8"
   },
   ramadan: {
-    name: "الثيم الرمضاني",
-    icon: "🌙",
-    colors: ["#061A20", "#0C3B3D", "#155D50", "#7A4D18"],
-    accent: "#7EF0CB",
-    gold: "#FFD479",
-    card: "rgba(12, 59, 61, 0.82)",
-    border: "rgba(126, 240, 203, 0.34)"
+    name: "الزمردي المطفي",
+    icon: "🌿",
+    colors: ["#202A29", "#202A29", "#283633", "#202A29"],
+    accent: "#E86A33",
+    gold: "#C6A15B",
+    card: "#283633",
+    border: "#435350"
   }
 };
 
@@ -100,12 +99,13 @@ function GlassCard({ children, style, onPress, testID }) {
   return (
     <Pressable
       testID={testID}
-      onPressIn={() => animate(0.965)}
-      onPressOut={() => animate(1)}
-      onPress={() => {
+      onPressIn={() => {
+        animate(0.965);
         haptic();
         onPress();
       }}
+      onPressOut={() => animate(1)}
+      delayLongPress={0}
       style={{ width: "100%" }}
     >
       {content}
@@ -193,8 +193,13 @@ const styles = StyleSheet.create({
   glassCard: {
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.16)",
-    backgroundColor: "rgba(255,255,255,0.09)",
+    borderColor: "#3A4050",
+    backgroundColor: "#222733",
+    shadowColor: "#000",
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
     overflow: "hidden"
   },
   connectionCard: { padding: 14, marginBottom: 13 },
@@ -254,14 +259,14 @@ const styles = StyleSheet.create({
   primaryButton: {
     minHeight: 52,
     borderRadius: 18,
-    backgroundColor: "#B78FFF",
+    backgroundColor: "#E86A33",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 18,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.25)"
+    borderColor: "#C95626",
   },
-  primaryButtonText: { color: "#171020", fontFamily: appFont("black"), fontSize: 14, textAlign: "center" },
+  primaryButtonText: { color: "#FFFFFF", fontFamily: appFont("black"), fontSize: 14, textAlign: "center" },
   startButton: { marginTop: 2 },
   joinContent: { flexGrow: 1, justifyContent: "center", padding: 20 },
   joinCard: { alignItems: "center", padding: 20 },
@@ -355,7 +360,7 @@ const styles = StyleSheet.create({
   quickText: { color: "#fff", fontFamily: appFont("semibold"), fontSize: 10 },
   chatInputRow: { flexDirection: "row", gap: 7 },
   chatInput: { flex: 1, height: 44, borderRadius: 15, backgroundColor: "rgba(255,255,255,0.08)", borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", color: "#fff", fontFamily: appFont("regular"), paddingHorizontal: 12 },
-  sendButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#B78FFF", alignItems: "center", justifyContent: "center" },
+  sendButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#E86A33", alignItems: "center", justifyContent: "center" },
   sendText: { color: "#171020", fontFamily: appFont("bold"), fontSize: 18, transform: [{ rotate: "180deg" }] },
   voteButton: { marginTop: 12 },
   votingHeader: { height: 150, alignItems: "center", justifyContent: "center", marginTop: 8 },
@@ -396,7 +401,7 @@ const styles = StyleSheet.create({
   shareButton: { flex: 1, minHeight: 52, borderRadius: 18, borderWidth: 1, borderColor: "rgba(255,255,255,0.16)", backgroundColor: "rgba(255,255,255,0.09)", alignItems: "center", justifyContent: "center" },
   shareButtonText: { color: "#fff", fontFamily: appFont("bold"), fontSize: 12 },
   modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.62)", justifyContent: "flex-end" },
-  settingsSheet: { maxHeight: "84%", borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: "#17132A", borderWidth: 1, borderColor: "rgba(255,255,255,0.14)", padding: 18, paddingBottom: 28 },
+  settingsSheet: { maxHeight: "84%", borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: "#222733", borderWidth: 1, borderColor: "#3A4050", padding: 18, paddingBottom: 28 },
   settingsTitle: { color: "#fff", fontFamily: appFont("black"), fontSize: 19, textAlign: "center", marginBottom: 12 },
   settingLabel: { color: "rgba(255,255,255,0.62)", fontFamily: appFont("bold"), fontSize: 11, textAlign: "right", marginTop: 8, marginBottom: 5 },
   segmentRow: { flexDirection: "row", gap: 7 },
@@ -519,17 +524,25 @@ function RoleCard({ roleData, theme }) {
       style={styles.roleCardWrap}
     >
       <Animated.View style={[styles.roleSide, { transform: [{ rotateY: frontRotate }] }]}>
-        <LinearGradient colors={[theme.card, "rgba(255,255,255,0.05)"]} style={styles.roleInner}>
+        <View style={[styles.roleInner, { backgroundColor: theme.card }]}>
           <Text style={styles.roleMystery}>؟</Text>
           <Text style={styles.roleInstruction}>اضغط مطولاً للكشف</Text>
-        </LinearGradient>
+        </View>
       </Animated.View>
       <Animated.View style={[styles.roleSide, styles.roleBack, { transform: [{ rotateY: backRotate }] }]}>
-        <LinearGradient colors={roleData?.role === "spy" ? ["#951B44", "#3A1029"] : [theme.colors[2], theme.colors[1]]} style={styles.roleInner}>
+        <View style={[styles.roleInner, { backgroundColor: roleData?.role === "spy" ? "#D9534F" : theme.card }]}>
           <Text style={styles.roleAvatar}>{roleData?.role === "spy" ? "🕶️" : "🕵️"}</Text>
           <Text style={[styles.roleName, { color: theme.gold }]}>{roleName}</Text>
           {roleData?.word ? <Text style={styles.roleWord}>{roleData.word}</Text> : null}
           {roleData?.hint ? <Text style={styles.roleHint}>التلميح: {roleData.hint}</Text> : null}
+          {roleData?.role === "spy" && roleData?.suggestions?.length ? (
+            <View style={styles.taskBox}>
+              <Text style={styles.taskLabel}>اقتراحات تمويه ذكية</Text>
+              {roleData.suggestions.map((suggestion) => (
+                <Text key={suggestion} style={styles.taskText}>• {suggestion}</Text>
+              ))}
+            </View>
+          ) : null}
           {roleData?.spyPartners?.length ? (
             <Text style={styles.partnerText}>شريكك: {roleData.spyPartners.join("، ")}</Text>
           ) : null}
@@ -539,7 +552,7 @@ function RoleCard({ roleData, theme }) {
               <Text style={styles.taskText}>{roleData.task}</Text>
             </View>
           ) : null}
-        </LinearGradient>
+        </View>
       </Animated.View>
     </Pressable>
   );
@@ -630,7 +643,7 @@ export default function App() {
   const [screen, setScreen] = useState("home");
   const [avatar, setAvatar] = useState(() => ["🦊","🐯","🦁","🐼","🐸","🤠","🧙","🥷","🦸","🎭","🐺","🦉","🦝","🐲","🧛","👽","🤖","🦄"][Math.floor(Math.random() * 18)]);
   const [name, setName] = useState("");
-  const [ip, setIp] = useState("https://bra-alsalfa-1.onrender.com");
+  const serverUrl = "https://bra-alsalfa-1.onrender.com";
   const [showScanner, setShowScanner] = useState(false);
   const [joinCode, setJoinCode] = useState("");
   const [socketConnected, setSocketConnected] = useState(false);
@@ -664,16 +677,14 @@ export default function App() {
       setAvatar(profile.avatar || ["🦊","🐯","🦁","🐼","🐸","🤠","🧙","🥷","🦸","🎭"][Math.floor(Math.random() * 10)]);
       setThemeKey(profile.theme || "neon");
     }).catch(() => {});
-  }, []);
+  }, [name, avatar]);
 
   useEffect(() => {
     AsyncStorage.setItem("bara-profile", JSON.stringify({ name, avatar, theme: themeKey })).catch(() => {});
   }, [name, avatar, themeKey]);
 
   useEffect(() => {
-    if (!ip) return;
-    const socketUrl = /^https?:\/\//i.test(ip) ? ip : `http://${ip}:3000`;
-    const nextSocket = io(socketUrl, {
+    const nextSocket = io(serverUrl, {
       reconnection: true,
       reconnectionAttempts: 12,
       reconnectionDelay: 900,
@@ -695,7 +706,7 @@ export default function App() {
     });
     setSocket(nextSocket);
     return () => nextSocket.close();
-  }, [ip]);
+  }, []);
 
   useEffect(() => {
     if (screen !== "discussion") return;
@@ -731,7 +742,7 @@ export default function App() {
 
   function joinRoom(code) {
     if (!socket || !socketConnected) {
-      Alert.alert("غير متصل", "تأكد من عنوان IP ومن تشغيل السيرفر");
+      Alert.alert("غير متصل", "يتم إعادة الاتصال بالسيرفر العام");
       return;
     }
     emit("room:join", { code, name: name || "لاعب", avatar, userId: `${name}-${avatar}-${Date.now()}` }, (response) => {
@@ -743,7 +754,7 @@ export default function App() {
 
   function createRoom() {
     if (!socket || !socketConnected) {
-      Alert.alert("غير متصل", "تأكد من عنوان IP ومن تشغيل السيرفر");
+      Alert.alert("غير متصل", "يتم إعادة الاتصال بالسيرفر العام");
       return;
     }
     emit("room:create", {
@@ -761,7 +772,7 @@ export default function App() {
   }
 
   function matchmaking() {
-    if (!socket || !socketConnected) return Alert.alert("غير متصل", "تأكد من عنوان IP ومن تشغيل السيرفر");
+    if (!socket || !socketConnected) return Alert.alert("غير متصل", "يتم إعادة الاتصال بالسيرفر العام");
     emit("matchmaking:join", { name: name || "لاعب", avatar, rounds: roundCount, gameMode, category, ...specialRoles }, (response) => {
       if (!response?.ok) return Alert.alert("تعذر البحث", response?.error || "حاول مجدداً");
       setRoom(response.room);
@@ -1313,7 +1324,7 @@ export default function App() {
   if (screen === "results") activeScreen = resultsScreen;
 
   return (
-    <LinearGradient colors={theme.colors} style={styles.app}>
+    <View style={[styles.app, { backgroundColor: theme.colors[0] }]}>
       <StatusBar barStyle="light-content" />
       <Header
         theme={themeKey}
@@ -1331,6 +1342,6 @@ export default function App() {
         onClose={() => setShowScanner(false)}
         onScanned={(data) => joinRoom(String(data).replace(/\D/g, "").slice(0, 4))}
       />
-    </LinearGradient>
+    </View>
   );
 }

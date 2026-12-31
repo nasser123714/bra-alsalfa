@@ -10,14 +10,14 @@ async function createAssets() {
   <svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <radialGradient id="bg" cx="50%" cy="38%" r="72%">
-        <stop offset="0%" stop-color="#5C35A8"/>
-        <stop offset="55%" stop-color="#21154F"/>
-        <stop offset="100%" stop-color="#09051E"/>
+        <stop offset="0%" stop-color="#222733"/>
+        <stop offset="55%" stop-color="#181C24"/>
+        <stop offset="100%" stop-color="#181C24"/>
       </radialGradient>
       <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#FFF2A8"/>
-        <stop offset="45%" stop-color="#D6A83E"/>
-        <stop offset="100%" stop-color="#7A5017"/>
+        <stop offset="0%" stop-color="#F3C36B"/>
+        <stop offset="45%" stop-color="#E5A94D"/>
+        <stop offset="100%" stop-color="#C28A3A"/>
       </linearGradient>
       <linearGradient id="mask" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stop-color="#171A33"/>
@@ -46,12 +46,12 @@ async function createAssets() {
   <svg width="1284" height="2778" viewBox="0 0 1284 2778" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <radialGradient id="sbg" cx="50%" cy="38%" r="80%">
-        <stop offset="0%" stop-color="#55319A"/>
-        <stop offset="48%" stop-color="#1A1549"/>
-        <stop offset="100%" stop-color="#070513"/>
+        <stop offset="0%" stop-color="#222733"/>
+        <stop offset="48%" stop-color="#181C24"/>
+        <stop offset="100%" stop-color="#181C24"/>
       </radialGradient>
       <linearGradient id="sgold" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#FFF3A5"/><stop offset="48%" stop-color="#D7AF47"/><stop offset="100%" stop-color="#80601F"/>
+        <stop offset="0%" stop-color="#F3C36B"/><stop offset="48%" stop-color="#E5A94D"/><stop offset="100%" stop-color="#C28A3A"/>
       </linearGradient>
     </defs>
     <rect width="1284" height="2778" fill="url(#sbg)"/>
