@@ -25,7 +25,10 @@
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO"
-      ]
+      ],
+      "runtimeVersion": {
+        "policy": "appVersion"
+      }
     },
     "ios": {
       "supportsTablet": true,
@@ -39,6 +42,9 @@
         "projectId": "c53adaa7-7af4-4132-8b3e-168e5283b0c5"
       }
     },
-    "owner": "abuosama1018"
+    "owner": "abuosama1018",
+    "updates": {
+      "url": "https://u.expo.dev/c53adaa7-7af4-4132-8b3e-168e5283b0c5"
+    }
   }
 }

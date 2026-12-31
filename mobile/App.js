@@ -3,8 +3,10 @@ import {
   Alert,
   Animated,
   I18nManager,
+  KeyboardAvoidingView,
   Modal,
   PanResponder,
+  Platform,
   Pressable as RNPressable,
   ScrollView,
   StatusBar,
@@ -123,6 +125,7 @@ const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: "center", justifyContent: "center" },
   loadingText: { color: "#fff", fontFamily: appFont("bold"), fontSize: 18 },
   page: { flex: 1 },
+  keyboardContainer: { flex: 1 },
   header: {
     height: 96,
     paddingTop: 38,
@@ -171,6 +174,47 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.22)"
   },
   profileAvatar: { fontSize: 43 },
+  profileBlock: {
+    width: "100%",
+    minHeight: 150,
+    alignItems: "center",
+    justifyContent: "flex-start",
+    paddingTop: 8,
+    marginBottom: 8
+  },
+  profileAvatarContainer: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#222733",
+    borderWidth: 1,
+    borderColor: "#3A4050",
+    marginBottom: 10
+  },
+  profileAvatarText: {
+    width: 64,
+    height: 64,
+    lineHeight: 64,
+    textAlign: "center",
+    fontSize: 34,
+    textAlignVertical: "center"
+  },
+  profileNameInput: {
+    width: "85%",
+    height: 50,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#3A4050",
+    backgroundColor: "#222733",
+    color: "#FFFFFF",
+    fontFamily: appFont("semibold"),
+    fontSize: 15,
+    paddingHorizontal: 16,
+    textAlign: "right"
+  },
   profileFields: { flex: 1 },
   fieldLabel: { color: "rgba(255,255,255,0.62)", fontFamily: appFont("semibold"), fontSize: 11, textAlign: "right" },
   input: {
@@ -683,7 +727,7 @@ export default function App() {
       setAvatar(profile.avatar || ["🦊","🐯","🦁","🐼","🐸","🤠","🧙","🥷","🦸","🎭"][Math.floor(Math.random() * 10)]);
       setThemeKey(profile.theme || "neon");
     }).catch(() => {});
-  }, [name, avatar]);
+  }, []);
 
   useEffect(() => {
     AsyncStorage.setItem("bara-profile", JSON.stringify({ name, avatar, theme: themeKey })).catch(() => {});
@@ -871,23 +915,27 @@ export default function App() {
   const pageStyle = [styles.page, { backgroundColor: "transparent" }];
 
   const home = (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.homeContent} showsVerticalScrollIndicator={false}>
-      <View style={styles.profileRow}>
-        <View style={styles.avatarRing}>
-          <Text style={styles.profileAvatar}>{avatar}</Text>
-        </View>
-        <View style={styles.profileFields}>
-          <Text style={styles.fieldLabel}>اسمك</Text>
+    <KeyboardAvoidingView
+      style={styles.keyboardContainer}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 24 : 0}
+    >
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.homeContent} showsVerticalScrollIndicator={false}>
+        <View style={styles.profileBlock}>
+          <View style={styles.profileAvatarContainer}>
+            <Text style={styles.profileAvatarText}>{avatar}</Text>
+          </View>
           <TextInput
             value={name}
             onChangeText={setName}
             placeholder="اكتب اسمك"
-            placeholderTextColor="rgba(255,255,255,0.38)"
-            style={styles.input}
+            placeholderTextColor="#8B8F99"
+            style={styles.profileNameInput}
             textAlign="right"
+            maxLength={15}
+            autoCorrect={false}
           />
         </View>
-      </View>
 
       <GlassCard style={styles.connectionCard}>
         <View style={styles.connectionRow}>
@@ -933,7 +981,8 @@ export default function App() {
           <Text style={styles.gameCardSub}>تعلم من البداية للنهاية</Text>
         </GlassCard>
       </View>
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 
   const lobby = (

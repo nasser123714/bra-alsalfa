@@ -28,5 +28,9 @@ assert.strictEqual(appJson.expo.name, "برا السالفة");
 assert.ok(!app.includes("onPressIn"), "يجب عدم استخدام onPressIn للأزرار");
 assert.ok(app.includes('keyboardShouldPersistTaps="handled"'), "يجب تفعيل حفظ النقرات داخل التمرير");
 assert.ok(app.includes("ellipsizeMode=\"tail\""), "يجب تقليص الأسماء الطويلة");
+assert.ok(app.includes("KeyboardAvoidingView"), "يجب حماية حقل الاسم بلوحة المفاتيح");
+assert.ok(app.includes("profileAvatarContainer"), "يجب تثبيت حاوية الصورة الرمزية");
+assert.ok(app.includes("profileNameInput"), "يجب تثبيت حقل إدخال الاسم");
+assert.ok(app.includes("maxLength={15}"), "يجب تحديد طول الاسم بـ 15 حرفاً");
 
 console.log("نجحت اختبارات بنية واجهة برا السالفة");
