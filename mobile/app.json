@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "برا السالفة",
+    "slug": "bara-alsalfa",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "android": {
+      "package": "com.baraalsalfa.game"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.baraalsalfa.game"
+    },
+    "plugins": [
+      "expo-camera"
+    ]
+  }
+}
